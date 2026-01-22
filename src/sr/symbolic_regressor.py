@@ -8,9 +8,11 @@ from pathlib import Path
 try:
     from pysr import PySRRegressor
     PYSR_AVAILABLE = True
-except ImportError:
+except (ImportError, Exception) as e:
+    # PySR not available or Julia issues - use fallback
     PYSR_AVAILABLE = False
-    print("Warning: PySR not installed. Symbolic regression unavailable.")
+    print(f"Note: PySR not available ({type(e).__name__}), using SimplifiedSymbolicRegressor")
+
 
 
 class SymbolicRegressor:
