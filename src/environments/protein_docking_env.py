@@ -22,6 +22,8 @@ class ProteinDockingEnv(ProteinEnvBase):
     
     def __init__(
         self,
+        protein_pdb: str = None,
+        ligand_smiles: str = None,
         state_dim: int = 10,
         action_dim: int = 6,  # 3D translation + 3D rotation
         max_steps: int = 100,
@@ -33,6 +35,8 @@ class ProteinDockingEnv(ProteinEnvBase):
         Initialize docking environment.
         
         Args:
+            protein_pdb: Path to protein PDB file (for PRODUCTION use)
+            ligand_smiles: Ligand SMILES string (for PRODUCTION use)
             state_dim: Dimension of state (pose + features)
             action_dim: Action dimension (6 for rigid body)
             max_steps: Maximum optimization steps
@@ -45,6 +49,21 @@ class ProteinDockingEnv(ProteinEnvBase):
         self.target_affinity = target_affinity
         self.affinity_threshold = affinity_threshold
         self.protein_ensemble = protein_ensemble or []
+        self.protein_pdb = protein_pdb
+        self.ligand_smiles = ligand_smiles
+        
+        # Production docking scorer (if protein provided)
+        self.use_production_scoring = (protein_pdb is not None and ligand_smiles is not None)
+        
+        if self.use_production_scoring:
+            from src.utils.docking_utils import ProductionDockingScorer
+            print(f"🔬 Initializing PRODUCTION docking with real protein...")
+            self.scorer = ProductionDockingScorer(protein_pdb)
+            self.binding_site_center = self.scorer.get_binding_site_center((61, 95))  # NAC region
+            print(f"   Binding site: residues 61-95 (NAC region)")
+        else:
+            print(f"⚠️  Using TOY docking (no protein specified)")
+            self.binding_site_center = np.zeros(3)
         
         # Ligand pose: [x, y, z, roll, pitch, yaw]
         self.pose_dim = 6
@@ -101,40 +120,33 @@ class ProteinDockingEnv(ProteinEnvBase):
         """
         Compute reward based on binding affinity estimate.
         
-        In full implementation, this would call:
-        - AutoDock Vina scoring function
-        - MM-PBSA energy calculation
-        - Learned scoring function
-        
-        For now, uses simplified function based on distance from origin
-        and feature overlap.
+        Uses PRODUCTION docking scorer if protein/ligand provided,
+        otherwise falls back to toy scoring.
         """
         # Extract pose
         position = state[:3]
         orientation = state[3:6] if self.state_dim >= 6 else np.zeros(3)
         
-        # Simplified affinity model: prefer positions near origin
-        # with specific orientation
-        distance_penalty = np.linalg.norm(position)
-        
-        # Orientation preference (simplified)
-        orientation_score = -np.sum(np.abs(orientation - np.pi/4))
-        
-        # Feature interaction score (if features present)
-        feature_score = 0.0
-        if self.state_dim > 6:
-            features = state[6:]
-            # Simplified: prefer features close to target values
-            target_features = np.ones_like(features) * 0.5
-            feature_score = -np.linalg.norm(features - target_features)
-        
-        # Combine into affinity estimate (kcal/mol)
-        # Scale to realistic range (-80 to 0)
-        raw_score = -distance_penalty + orientation_score * 0.5 + feature_score
-        affinity = raw_score * 10.0  # Scale
-        
-        # Clip to realistic range
-        affinity = np.clip(affinity, -80.0, 0.0)
+        #  **PRODUCTION SCORING** if available
+        if self.use_production_scoring:
+            try:
+                # Use REAL docking scorer
+                scores = self.scorer.score_ligand(
+                    self.ligand_smiles,
+                    center=position + self.binding_site_center,  # Relative to binding site
+                    box_size=20.0
+                )
+                affinity = scores['total_affinity']
+                
+                # Clip extreme values
+                affinity = np.clip(affinity, -100.0, 0.0)
+                
+            except Exception as e:
+                print(f"⚠️  Scoring error: {e}, using fallback")
+                affinity = self._toy_scoring(position, orientation, state)
+        else:
+            # Toy scoring for testing
+            affinity = self._toy_scoring(position, orientation, state)
         
         # Track best affinity
         if affinity > self.best_affinity:
@@ -148,6 +160,21 @@ class ProteinDockingEnv(ProteinEnvBase):
         
         return float(reward)
     
+    def _toy_scoring(self, position, orientation, state) -> float:
+        """Fallback toy scoring function"""
+        distance_penalty = np.linalg.norm(position)
+        orientation_score = -np.sum(np.abs(orientation - np.pi/4))
+        
+        feature_score = 0.0
+        if self.state_dim > 6:
+            features = state[6:]
+            target_features = np.ones_like(features) * 0.5
+            feature_score = -np.linalg.norm(features - target_features)
+        
+        raw_score = -distance_penalty + orientation_score * 0.5 + feature_score
+        affinity = raw_score * 10.0
+        return float(np.clip(affinity, -80.0, 0.0))
+
     def _is_terminal(self) -> bool:
         """Terminate if excellent affinity achieved."""
         current_affinity = self._estimate_current_affinity()
