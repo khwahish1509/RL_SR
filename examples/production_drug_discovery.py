@@ -98,7 +98,7 @@ def main():
     })
     
     print(f"  Training for 10,000 timesteps...")
-    trainer.train(total_timesteps=10000, verbose=0)
+    trainer.train(total_timesteps=10000)
     print(f"  ✅ Training complete!")
     
     # Collect data for SR

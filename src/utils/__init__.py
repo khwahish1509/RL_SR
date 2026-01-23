@@ -17,6 +17,12 @@ from .visualization import (
 )
 from .gemini_integration import GeminiAnalyzer, create_gemini_prompt_for_trajectory
 
+try:
+    from .ensemble_utils import load_ensemble as load_pdb_ensemble, create_simple_ensemble, get_ensemble_statistics
+    ENSEMBLE_UTILS_AVAILABLE = True
+except ImportError:
+    ENSEMBLE_UTILS_AVAILABLE = False
+
 __all__ = [
     "ProteinStructure",
     "load_ensemble",
@@ -32,3 +38,7 @@ __all__ = [
     "GeminiAnalyzer",
     "create_gemini_prompt_for_trajectory",
 ]
+
+# Conditionally add ensemble utils
+if ENSEMBLE_UTILS_AVAILABLE:
+    __all__.extend(["load_pdb_ensemble", "create_simple_ensemble", "get_ensemble_statistics"])

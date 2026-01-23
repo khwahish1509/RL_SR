@@ -162,18 +162,22 @@ class ProductionDockingScorer:
         return np.array(distances)
     
     def _vdw_score(self, distances: np.ndarray) -> float:
-        """Van der Waals interaction score."""
-        # Lennard-Jones-like potential
+        """Van der Waals interaction score (simplified, stable version)."""
+        # Count contacts at different distance ranges
         contact_distances = distances[distances < 8.0]  # 8 Angstrom cutoff
         
         if len(contact_distances) == 0:
             return 0.0
         
-        # Favorable at ~4 Angstrom (typical VdW contact)
+        # Simple distance-based scoring (avoids numerical overflow)
+        # Favorable at 3.5-5.0 Angstrom (typical VdW contact)
         optimal = 4.0
-        score = -((optimal / contact_distances)**12 - 2*(optimal / contact_distances)**6).sum()
+        deviations = np.abs(contact_distances - optimal)
         
-        return score * 0.1  # Scale to kcal/mol range
+        # Gaussian-like potential (more stable than Lennard-Jones)
+        score = -np.sum(np.exp(-deviations**2 / 2.0))
+        
+        return score * 2.0  # Scale to kcal/mol range (~-2 kcal/mol per contact)
     
     def _hbond_score(self, mol, distances: np.ndarray) -> float:
         """Hydrogen bond score."""

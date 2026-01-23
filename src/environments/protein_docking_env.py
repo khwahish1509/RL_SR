@@ -88,10 +88,23 @@ class ProteinDockingEnv(ProteinEnvBase):
         - Initialize ligand near binding site centroid
         - Extract protein features (electrostatics, hydrophobicity, etc.)
         """
+        # If ensemble provided, randomly select conformer
+        if len(self.protein_ensemble) > 0:
+            self.current_conformer_idx = np.random.randint(0, len(self.protein_ensemble))
+            self.current_protein_pdb = self.protein_ensemble[self.current_conformer_idx]
+            
+            # Update scorer with new conformation (if using production scoring)
+            if self.use_production_scoring:
+                from src.utils.docking_utils import ProductionDockingScorer
+                self.scorer = ProductionDockingScorer(self.current_protein_pdb)
+                self.binding_site_center = self.scorer.get_binding_site_center((61, 95))
+        else:
+            self.current_conformer_idx = 0
+        
         state = np.zeros(self.state_dim, dtype=np.float32)
         
-        # Random initial pose near origin (binding site)
-        state[:3] = np.random.randn(3) * 5.0  # Position (Angstroms)
+        # Random initial pose near binding site
+        state[:3] = self.binding_site_center + np.random.randn(3) * 5.0  # Position (Angstroms)
         state[3:6] = np.random.rand(3) * 2 * np.pi  # Orientation (radians)
         
         # Protein features (simplified - would be computed from structure)
@@ -209,6 +222,7 @@ class ProteinDockingEnv(ProteinEnvBase):
             "rmsd": float(np.linalg.norm(self.state[:3])),  # Simplified RMSD
             "episode_reward": self.episode_reward,
             "step": self.current_step,
+            "conformer_id": getattr(self, 'current_conformer_idx', 0),  # Track which conformer
         }
 
 
