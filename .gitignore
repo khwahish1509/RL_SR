@@ -39,7 +39,6 @@ venv.bak/
 # Project-specific
 data/raw/
 data/processed/
-results/
 logs/
 *.pdb
 *.xtc

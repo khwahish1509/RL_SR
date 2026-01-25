@@ -64,17 +64,21 @@ class ProteinDockingEnv(gym.Env):
             dtype=np.float32
         )
         
-        # Production docking scorer (if protein provided)
-        self.use_production_scoring = (protein_pdb is not None and ligand_smiles is not None)
+        # Production docking scorer (if protein provided OR ensemble provided)
+        self.use_production_scoring = (protein_pdb is not None or protein_ensemble is not None) and (ligand_smiles is not None)
         
         if self.use_production_scoring:
             from src.utils.docking_utils import ProductionDockingScorer
-            print(f"🔬 Initializing PRODUCTION docking with real protein...")
-            self.scorer = ProductionDockingScorer(protein_pdb)
+            print(f"🔬 Initializing PRODUCTION docking with real physics...")
+            
+            # Use specific PDB or first conformer from ensemble
+            initial_pdb = protein_pdb if protein_pdb else protein_ensemble[0]
+            
+            self.scorer = ProductionDockingScorer(initial_pdb)
             self.binding_site_center = self.scorer.get_binding_site_center((61, 95))  # NAC region
             print(f"   Binding site: residues 61-95 (NAC region)")
         else:
-            print(f"⚠️  Using TOY docking (no protein specified)")
+            print(f"⚠️  Using TOY docking (no protein/ensemble specified)")
             self.binding_site_center = np.zeros(3)
         
         # Ligand pose: [x, y, z, roll, pitch, yaw]

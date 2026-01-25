@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "date": "2026-01-25T13:59:10.975006",
+    "ligand": "dopamine",
+    "smiles": "C1=CC(=C(C=C1CCN)O)O",
+    "n_conformers": 577,
+    "n_episodes": 100,
+    "rl_timesteps": 20480
+  },
+  "idp_metrics": {
+    "mean_rmsf": 28.47096824645996,
+    "mean_rg": 28.15219497680664,
+    "std_rg": 6.719127655029297
+  },
+  "ensemble_sampling": {
+    "unique_conformers_sampled": 88,
+    "total_conformers": 577,
+    "coverage_percent": 15.251299826689774
+  },
+  "docking_results": {
+    "best_affinity_kcal_mol": -53.994526936736186,
+    "best_position": [
+      9.91268253326416,
+      -49.27802658081055,
+      6.398768424987793
+    ],
+    "best_conformer": 520,
+    "mean_affinity": -0.9506606053678007,
+    "std_affinity": 6.7170709782773885
+  },
+  "symbolic_regression": {
+    "r2_score": 0.992906676757143,
+    "degree": 3,
+    "features": [
+      "x",
+      "y",
+      "z",
+      "distance",
+      "distance\u00b2",
+      "conformer_id"
+    ],
+    "variance_explained_percent": 99.29066767571429
+  },
+  "performance": {
+    "total_time_seconds": 995.0355339050293,
+    "training_time_seconds": 956.3619751930237
+  }
+}
