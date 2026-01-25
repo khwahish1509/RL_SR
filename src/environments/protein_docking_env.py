@@ -42,13 +42,27 @@ class ProteinDockingEnv(gym.Env):
             affinity_threshold: Threshold for successful docking
             protein_ensemble: List of protein conformations (future use)
         """
-        super().__init__(state_dim, action_dim, max_steps)
+        super().__init__()
+        
+        self.state_dim = state_dim
+        self.action_dim = action_dim
+        self.max_steps = max_steps
+        self.current_step = 0
+        self.state = None
         
         self.target_affinity = target_affinity
         self.affinity_threshold = affinity_threshold
         self.protein_ensemble = protein_ensemble or []
         self.protein_pdb = protein_pdb
         self.ligand_smiles = ligand_smiles
+        
+        # Observation space: ligand pose + features
+        self.observation_space = spaces.Box(
+            low=-np.inf,
+            high=np.inf,
+            shape=(state_dim,),
+            dtype=np.float32
+        )
         
         # Production docking scorer (if protein provided)
         self.use_production_scoring = (protein_pdb is not None and ligand_smiles is not None)
@@ -112,6 +126,29 @@ class ProteinDockingEnv(gym.Env):
         self.best_affinity = -np.inf
         
         return state
+
+    def reset(self, seed=None, options=None):
+        """Reset environment to initial state."""
+        super().reset(seed=seed)
+        np.random.seed(seed)
+        
+        self.current_step = 0
+        self.episode_reward = 0.0
+        self.state = self._initialize_state(options)
+        
+        return self.state.copy(), self._get_info()
+
+    def step(self, action: np.ndarray) -> Tuple[np.ndarray, float, bool, bool, Dict]:
+        """Apply action and return new state, reward, done, info."""
+        self.state = self._update_state(self.state, action)
+        reward = self._compute_reward(self.state, action)
+        self.episode_reward += reward
+        self.current_step += 1
+        
+        terminated = self._is_terminal()
+        truncated = self.current_step >= self.max_steps
+        
+        return self.state.copy(), float(reward), terminated, truncated, self._get_info()
     
     def _update_state(self, state: np.ndarray, action: np.ndarray) -> np.ndarray:
         """Update ligand pose based on action."""

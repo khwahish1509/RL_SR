@@ -1,14 +1,12 @@
 """Utilities package initialization."""
 
-from .docking_utils import ProductionDockingScorer, ToyDockingScorer
+from .docking_utils import ProductionDockingScorer
 from .ensemble_utils import load_ensemble, get_ensemble_statistics
-from .protein_utils import load_protein, get_protein_info
+from .protein_utils import ProteinStructure
 
 __all__ = [
     "ProductionDockingScorer",
-    "ToyDockingScorer",
     "load_ensemble",
     "get_ensemble_statistics",
-    "load_protein",
-    "get_protein_info",
+    "ProteinStructure",
 ]

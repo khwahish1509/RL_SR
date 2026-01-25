@@ -1,0 +1,51 @@
+# RL-SR Configuration File
+# Centralized hyperparameters for the drug discovery pipeline
+
+rl_training:
+  algorithm: "PPO"              # PPO, SAC, or DQN
+  total_timesteps: 20480        # Total training steps
+  learning_rate: 0.0003         # Learning rate
+  n_steps: 2048                 # Steps before update (PPO)
+  batch_size: 64                # Batch size
+  n_epochs: 10                  # Training epochs per update
+  gamma: 0.99                   # Discount factor
+  gae_lambda: 0.95              # GAE lambda (PPO)
+  verbose: 1                    # Logging verbosity
+
+docking:
+  state_dim: 10                 # State space dimension
+  action_dim: 6                 # Action space dimension (3D translation + rotation)
+  max_steps: 100                # Max steps per episode
+  target_affinity: -58.0        # Target binding affinity (kcal/mol)
+  affinity_threshold: -45.0     # Success threshold
+  binding_site_residues: [61, 95]  # NAC region of Alpha-Synuclein
+  box_size: 20.0                # Docking box size (Angstroms)
+
+symbolic_regression:
+  degree: 3                     # Polynomial degree
+  features:                     # Feature names
+    - "x"
+    - "y"
+    - "z"
+    - "distance"
+    - "distance²"
+    - "conformer_id"
+
+ensemble:
+  directory: "data/raw/ped/ensemble"
+  n_conformers: 577            # Total conformations available
+
+data_collection:
+  n_episodes: 100              # Episodes for data collection
+  deterministic: true          # Use deterministic policy
+
+output:
+  figures_dir: "results/figures"
+  data_dir: "results/data"
+  checkpoint_dir: "checkpoints"
+  log_dir: "logs"
+
+performance:
+  use_parallel_envs: false     # Enable for 3-4x speedup
+  n_parallel_envs: 4           # Number of parallel environments
+  use_gpu: false               # Enable GPU acceleration
