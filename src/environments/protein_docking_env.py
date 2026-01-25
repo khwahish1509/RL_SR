@@ -5,10 +5,8 @@ import gymnasium as gym
 from gymnasium import spaces
 from typing import Dict, Any, Tuple, Optional, List
 
-from .environment_base import ProteinEnvBase
 
-
-class ProteinDockingEnv(ProteinEnvBase):
+class ProteinDockingEnv(gym.Env):
     """
     Environment for protein-ligand docking optimization using RL.
     
