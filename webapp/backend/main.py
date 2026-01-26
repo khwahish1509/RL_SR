@@ -227,31 +227,10 @@ async def get_job_status(job_id: str):
             content={"error": "Job not found"}
         )
     
-    # Get Celery task status
-    from worker import celery_app
-    from celery.result import AsyncResult
-    
-    task = AsyncResult(job_id, app=celery_app)
-    
-    # Update job with Celery state
     job = jobs_db[job_id]
     
-    if task.state == 'PENDING':
-        job['status'] = 'pending'
-    elif task.state == 'STARTED':
-        job['status'] = 'running'
-    elif task.state == 'PROGRESS':
-        job['status'] = 'running'
-        if task.info:
-            job.update(task.info)
-    elif task.state == 'SUCCESS':
-        job['status'] = 'completed'
-        job['progress_percent'] = 100
-        job['results'] = task.result
-    elif task.state == 'FAILURE':
-        job['status'] = 'failed'
-        job['error_message'] = str(task.info)
-    
+    # Since we disabled result backend, status comes from WebSocket updates
+    # Jobs progress through: pending → running → completed/failed
     return job
 
 
@@ -283,48 +262,26 @@ async def websocket_endpoint(websocket: WebSocket, job_id: str):
     await websocket.accept()
     active_connections[job_id] = websocket
     
-    from worker import celery_app
-    from celery.result import AsyncResult
-    
     try:
         while True:
-            # Get latest task state from Celery
-            task = AsyncResult(job_id, app=celery_app)
-            
-            progress_data = {
-                "job_id": job_id,
-                "status": task.state.lower(),
-                "timestamp": datetime.now().isoformat()
-            }
-            
-            if task.state == 'PROGRESS' and task.info:
-                progress_data.update(task.info)
-            elif task.state == 'SUCCESS':
-                progress_data['progress_percent'] = 100
-                progress_data['current_step'] = 'Completed'
-                progress_data['results'] = task.result
+            # Get job from in-memory database
+            if job_id in jobs_db:
+                job_data = jobs_db[job_id]
+                status = job_data.get('status', 'pending')
                 
-                # Send final update and close
+                # Send progress update
                 await websocket.send_json({
-                    "type": "complete",
-                    "data": progress_data
+                    "type": "progress",
+                    "data": job_data
                 })
-                break
-            elif task.state == 'FAILURE':
-                progress_data['error'] = str(task.info)
                 
-                # Send error and close
-                await websocket.send_json({
-                    "type": "error",
-                    "data": progress_data
-                })
-                break
-            
-            # Send progress update
-            await websocket.send_json({
-                "type": "progress",
-                "data": progress_data
-            })
+                # Close connection if job is done
+                if status in ['completed', 'failed', 'cancelled']:
+                    await websocket.send_json({
+                        "type": "complete" if status == 'completed' else "error",
+                        "data": job_data
+                    })
+                    break
             
             # Wait before next update
             await asyncio.sleep(1)
@@ -332,6 +289,23 @@ async def websocket_endpoint(websocket: WebSocket, job_id: str):
     except WebSocketDisconnect:
         if job_id in active_connections:
             del active_connections[job_id]
+
+
+# Helper function to update job progress from worker
+async def update_job_progress(job_id: str, progress_data: dict):
+    """Update job progress and notify WebSocket clients"""
+    if job_id in jobs_db:
+        jobs_db[job_id].update(progress_data)
+        
+        # Notify WebSocket if connected
+        if job_id in active_connections:
+            try:
+                await active_connections[job_id].send_json({
+                    "type": "progress",
+                    "data": jobs_db[job_id]
+                })
+            except:
+                pass
 
 
 # ============================================================================

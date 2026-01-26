@@ -99,19 +99,17 @@ class ProteinDockingEnv(gym.Env):
         """
         Initialize ligand pose randomly in binding site vicinity.
         
-        In full implementation, this would:
-        - Select protein conformation from ensemble
-        - Initialize ligand near binding site centroid
-        - Extract protein features (electrostatics, hydrophobicity, etc.)
+        MEMORY OPTIMIZED: Only stores protein paths, loads PDB when needed
         """
         # If ensemble provided, randomly select conformer
         if len(self.protein_ensemble) > 0:
             self.current_conformer_idx = np.random.randint(0, len(self.protein_ensemble))
             self.current_protein_pdb = self.protein_ensemble[self.current_conformer_idx]
             
-            # Update scorer with new conformation (if using production scoring)
+            # LAZY LOADING: Update scorer with new conformation only if using production scoring
             if self.use_production_scoring:
                 from src.utils.docking_utils import ProductionDockingScorer
+                # Only load this ONE conformer, not all 577
                 self.scorer = ProductionDockingScorer(self.current_protein_pdb)
                 self.binding_site_center = self.scorer.get_binding_site_center((61, 95))
         else:

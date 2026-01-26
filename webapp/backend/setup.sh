@@ -1,44 +1,26 @@
 #!/bin/bash
+# Backend setup and startup script
 
-# Setup script for backend API
+echo "🚀 IDP Drug Discovery Backend"
+echo "=============================="
+echo ""
 
-echo "🔧 Setting up Backend API..."
-echo "================================"
-
-# Install Python dependencies
-echo "📦 Installing dependencies..."
-pip install -r requirements.txt
-
-# Check if Redis is installed
-if ! command -v redis-server &> /dev/null; then
-    echo "⚠️  Redis not found. Installing..."
-    
-    if [[ "$OSTYPE" == "darwin"* ]]; then
-        # macOS
-        brew install redis
-    elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        # Linux
-       sudo apt-get update
-        sudo apt-get install redis-server -y
-    fi
+# Check Redis
+if ! redis-cli ping &>/dev/null; then
+    echo "⚠️  Redis not running. Starting..."
+    redis-server --daemonize yes
+    sleep 2
 fi
 
-# Start Redis
-echo "🚀 Starting Redis..."
-redis-server --daemonize yes
-
-# Check Redis status
 if redis-cli ping | grep -q "PONG"; then
-    echo "✅ Redis is running"
+    echo "✅ Redis: Running"
 else
-    echo "❌ Redis failed to start"
+    echo "❌ Redis: Failed to start"
     exit 1
 fi
 
 echo ""
-echo "✅ Backend setup complete!"
-echo ""
-echo "To start the backend:"
-echo "  1. Start API server: uvicorn main:app --reload --port 8000"
-echo "  2. Start Celery worker: celery -A worker worker --loglevel=info"
+echo "📋 Commands:"
+echo "  API Server:  uvicorn main:app --reload --port 8000"
+echo "  Worker:      celery -A worker worker --pool=solo --loglevel=info"
 echo ""

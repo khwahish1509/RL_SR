@@ -3,6 +3,10 @@ Celery Worker for Drug Discovery Pipeline
 Integrates existing pipeline with FastAPI backend
 """
 
+# FIX macOS fork() issue with matplotlib - MUST be before any imports
+import matplotlib
+matplotlib.use('Agg')  # Non-interactive backend
+
 from celery import Celery, Task
 import sys
 from pathlib import Path
@@ -25,11 +29,12 @@ from src.analysis.idp_metrics import analyze_idp_ensemble
 
 import numpy as np
 
-# Initialize Celery
+# Initialize Celery (broker-only, no result backend)
 celery_app = Celery(
     'drug_discovery',
     broker='redis://localhost:6379/0',
-    backend='redis://localhost:6379/0'
+    # NO BACKEND - we use WebSockets for progress, don't need result storage
+    # This prevents all Redis corruption issues
 )
 
 celery_app.conf.update(
@@ -38,6 +43,7 @@ celery_app.conf.update(
     result_serializer='json',
     timezone='UTC',
     enable_utc=True,
+    task_ignore_result=True,  # Don't store task results
 )
 
 
@@ -106,28 +112,22 @@ DYEPEA""".replace("\n", "").replace(" ", "")
             meta={
                 'current_step': 'Loading Data',
                 'progress_percent': 5,
-                'substep': 'Loading protein ensemble'
+                'substep': 'Scanning protein ensemble'
             }
         )
         
         ensemble_dir = project_root / "data/raw/ped/ensemble"
         
-        # MEMORY FIX: Don't load all paths at once, just get the directory
-        try:
-            ensemble_paths = load_ensemble(str(ensemble_dir))
-            print(f"Loaded {len(ensemble_paths)} conformations")
-        except Exception as e:
-            print(f"Warning: Could not load full ensemble: {e}")
-            # Fallback: use first 10 conformations only for testing
-            ensemble_paths = list(ensemble_dir.glob("conformer_*.pdb"))[:10]
-            print(f"Using reduced ensemble: {len(ensemble_paths)} conformations")
+        # MEMORY OPTIMIZED: Just get file paths, don't load PDBs yet
+        # The environment will lazily load one PDB at a time as needed
+        ensemble_paths = load_ensemble(str(ensemble_dir))
         
         self.update_state(
             state='PROGRESS',
             meta={
                 'current_step': 'Loading Data',
                 'progress_percent': 10,
-                'substep': f'Loaded {len(ensemble_paths)} conformations'
+                'substep': f'Found {len(ensemble_paths)} conformations (lazy loading enabled)'
             }
         )
         

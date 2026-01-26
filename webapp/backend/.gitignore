@@ -1,0 +1,17 @@
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Ignore Redis dumps
+dump.rdb
+
+# Ignore logs
+logs/
+*.log
+
+# Ignore checkpoints
+checkpoints/
+
+# Ignore environment
+.env
