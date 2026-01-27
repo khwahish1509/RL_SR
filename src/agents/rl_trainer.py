@@ -155,7 +155,7 @@ class RLTrainer:
         self.model.learn(
             total_timesteps=total_timesteps,
             callback=callback_list,
-            progress_bar=True,
+            progress_bar=False,  # Disable to avoid tqdm/rich dependency
         )
         
         print(f"Training complete!")

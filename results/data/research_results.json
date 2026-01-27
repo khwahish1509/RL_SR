@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "date": "2026-01-25T13:59:10.975006",
-    "ligand": "dopamine",
-    "smiles": "C1=CC(=C(C=C1CCN)O)O",
+    "date": "2026-01-27T10:22:59.818470",
+    "ligand": "Fasudil",
+    "smiles": "C1CN(CCN1C2=NC=NC3=C2NC=N3)C(=O)C4=CC=CC=C4",
     "n_conformers": 577,
     "n_episodes": 100,
-    "rl_timesteps": 20480
+    "rl_timesteps": 5000
   },
   "idp_metrics": {
     "mean_rmsf": 28.47096824645996,
@@ -13,23 +13,23 @@
     "std_rg": 6.719127655029297
   },
   "ensemble_sampling": {
-    "unique_conformers_sampled": 88,
+    "unique_conformers_sampled": 96,
     "total_conformers": 577,
-    "coverage_percent": 15.251299826689774
+    "coverage_percent": 16.63778162911612
   },
   "docking_results": {
-    "best_affinity_kcal_mol": -53.994526936736186,
+    "best_affinity_kcal_mol": -81.75020332064597,
     "best_position": [
-      9.91268253326416,
-      -49.27802658081055,
-      6.398768424987793
+      0.9087427258491516,
+      -32.998512268066406,
+      10.908533096313477
     ],
-    "best_conformer": 520,
-    "mean_affinity": -0.9506606053678007,
-    "std_affinity": 6.7170709782773885
+    "best_conformer": 404,
+    "mean_affinity": -0.9274334943141312,
+    "std_affinity": 8.18069991696219
   },
   "symbolic_regression": {
-    "r2_score": 0.992906676757143,
+    "r2_score": 0.9995108705475114,
     "degree": 3,
     "features": [
       "x",
@@ -39,10 +39,7 @@
       "distance\u00b2",
       "conformer_id"
     ],
-    "variance_explained_percent": 99.29066767571429
-  },
-  "performance": {
-    "total_time_seconds": 995.0355339050293,
-    "training_time_seconds": 956.3619751930237
+    "equation": "-117.88 - 2.23*y + 0.25*z + 7.27*distance + 0.37*distance\u00b2 - 5.12*conformer_id + ...",
+    "variance_explained_percent": 99.95108705475114
   }
 }
